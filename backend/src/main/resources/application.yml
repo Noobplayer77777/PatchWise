@@ -1,0 +1,11 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: patchwise-backend
+
+patchwise:
+  version: 0.1.0-SNAPSHOT
+  samples:
+    default-path: ../samples/mini-calculator
