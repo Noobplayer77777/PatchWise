@@ -133,6 +133,37 @@ export function ChangeImpactView({ repositoryId, onImpactComputed }: ChangeImpac
             </div>
           </section>
 
+          {report.riskScore && (
+            <section className="card">
+              <div className="card-header">
+                <h3>History-Aware Risk Score Breakdown ({report.riskScore.totalScore} / 100)</h3>
+                <span className="badge warn">
+                  {report.riskScore.coldStart ? 'COLD START (NO HISTORY)' : report.riskScore.riskBand}
+                </span>
+              </div>
+              <p className="muted">{report.riskScore.disclaimer}</p>
+              <div className="stack">
+                {report.riskScore.components.map((comp) => (
+                  <div key={comp.feature} className="risk-bar-row">
+                    <div className="risk-bar-label">
+                      <strong className="mono">{comp.feature}</strong>
+                      <span>
+                        {comp.contributionPoints} pts (norm {comp.normalizedValue}, w={comp.effectiveWeight})
+                      </span>
+                    </div>
+                    <div className="risk-bar-track" aria-label={`${comp.feature} contribution`}>
+                      <div
+                        className="risk-bar-fill"
+                        style={{ width: `${Math.min(100, comp.normalizedValue * 100)}%` }}
+                      />
+                    </div>
+                    <span className="muted">{comp.explanation}</span>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
           <section className="card">
             <h3>Affected Downstream Symbols ({report.affectedSymbols.length})</h3>
             {report.affectedSymbols.length === 0 ? (

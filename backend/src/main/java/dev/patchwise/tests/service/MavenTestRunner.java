@@ -24,6 +24,7 @@ import org.w3c.dom.NodeList;
 public class MavenTestRunner implements TestRunner {
 
     private static final Pattern SAFE_SELECTOR_PATTERN = Pattern.compile("^[A-Za-z0-9_.$#+,]+$");
+    private static final int MAX_OUTPUT_CHARS = 65_536;
 
     private final TestRunnerProperties properties;
 
@@ -93,8 +94,8 @@ public class MavenTestRunner implements TestRunner {
             }
 
             long durationMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startNanos);
-            String stdout = new String(stdoutBytes, StandardCharsets.UTF_8);
-            String stderr = new String(stderrBytes, StandardCharsets.UTF_8);
+            String stdout = truncateOutput(new String(stdoutBytes, StandardCharsets.UTF_8));
+            String stderr = truncateOutput(new String(stderrBytes, StandardCharsets.UTF_8));
             List<ExecutedTestCase> parsedCases = parseReports
                     ? parseSurefireReports(normalizedRoot.resolve("target/surefire-reports"))
                     : List.of();
@@ -204,5 +205,12 @@ public class MavenTestRunner implements TestRunner {
     private String stripParameterizedSuffix(String name) {
         int bracket = name.indexOf('(');
         return bracket > 0 ? name.substring(0, bracket) : name;
+    }
+
+    private String truncateOutput(String text) {
+        if (text == null || text.length() <= MAX_OUTPUT_CHARS) {
+            return text;
+        }
+        return text.substring(0, MAX_OUTPUT_CHARS) + "\n...[OUTPUT TRUNCATED]";
     }
 }

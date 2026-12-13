@@ -366,3 +366,28 @@ button:disabled {
 .status-grid dd {
   margin: 0;
 }
+
+.risk-bar-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.risk-bar-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.85rem;
+}
+
+.risk-bar-track {
+  height: 8px;
+  background: #0b1120;
+  border: 1px solid #1e293b;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.risk-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #2563eb, #f59e0b);
+}

@@ -1,0 +1,62 @@
+name: PATCHWISE CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_DB: patchwise
+          POSTGRES_USER: patchwise
+          POSTGRES_PASSWORD: patchwise
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd="pg_isready -U patchwise -d patchwise"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Make Maven Wrapper executable
+        run: chmod +x backend/mvnw
+      - name: Compile, verify Flyway migrations, and run backend tests + bounded benchmark smoke
+        working-directory: backend
+        env:
+          PATCHWISE_DB_URL: jdbc:postgresql://localhost:5433/patchwise
+          PATCHWISE_DB_USER: patchwise
+          PATCHWISE_DB_PASSWORD: patchwise
+          PATCHWISE_DIAGNOSIS_PROVIDER: mock
+          PATCHWISE_MAVEN_CMD: ./mvnw
+        run: ./mvnw -B test
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - name: Install, type-check, test, and build frontend
+        working-directory: frontend
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm test
+          pnpm build

@@ -1,0 +1,4 @@
+com\example\billing\AuditLoggerTest.class
+com\example\billing\TaxCalculatorTest.class
+com\example\billing\InvoiceServiceTest.class
+com\example\billing\LegacyBillingJUnit4Test.class

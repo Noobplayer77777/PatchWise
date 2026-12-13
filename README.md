@@ -1,134 +1,90 @@
 # PATCHWISE
 
-PATCHWISE is a local-first AI-assisted codebase intelligence and debugging platform for Java repositories.
+**Local-first AI-assisted codebase intelligence, intelligent test selection, and isolated patch verification for Java repositories.**
 
-## Repository Layout
+## Problem Statement
 
-- `backend/` — Spring Boot 4.2.0 (Java 21) application, JavaParser ingestion engine, Flyway migrations, and PostgreSQL persistence
-- `frontend/` — React + TypeScript + Vite web interface
-- `infra/` — Docker Compose and local PostgreSQL 18 configuration
-- `samples/` — Fixture Java repositories for parser and ingestion tests (`mini-calculator`, `inventory-service`)
+When a Java build or test fails, developers lose time manually tracing dependencies across packages, running entire test suites for small edits, and sifting through stack traces without structured repository context. PATCHWISE combines deterministic AST/graph engineering with evidence-backed AI diagnosis and isolated patch verification—running completely locally without sending code or secrets to external services.
 
-## Local Setup
+## Architecture
 
-### 1. Start PostgreSQL (Docker Compose)
-
-```powershell
-docker compose -f infra/compose.yml up -d --wait
+```mermaid
+flowchart LR
+  UI["React + TypeScript Dashboard (Vite :5173)"] -->|/api/*| API["Spring Boot 4.2.0 Modular Monolith (:8080)"]
+  API --> ING["Ingestion & JavaParser 21 AST"]
+  API --> GRAPH["Dependency Graph & BFS/DFS Impact"]
+  API --> TESTS["JUnit 4/5 Test Selection & Maven Runner"]
+  API --> DIAG["Failure Diagnosis (Mock / Local Ollama)"]
+  API --> PATCH["Unified-Diff Validator & Isolated Worktree Verifier"]
+  ING & GRAPH & TESTS & DIAG & PATCH --> PG[("PostgreSQL 18 + Flyway V1–V6")]
 ```
 
-PostgreSQL 18 listens on `localhost:5433` (database `patchwise`, user `patchwise`, password `patchwise`).
+See [docs/adr-001.md](docs/adr-001.md) for architecture decisions and [docs/demo-script.md](docs/demo-script.md) for a 5-minute presentation script.
 
-### 2. Run Backend Tests & Server
+## Feature Walkthrough
 
-```powershell
-cd backend
-$env:JAVA_HOME = 'C:\Program Files\Eclipse Adoptium\jdk-21.0.12.101-hotspot'
-.\mvnw.cmd test
-.\mvnw.cmd spring-boot:run
-```
+1. **Repository Ingestion**: Recursively discovers `.java` files (ignoring `.git`, `build`, `target`, `node_modules`, generated files, and symlinks) and extracts packages, imports, types, methods, fields, and source locations while isolating syntax errors.
+2. **Dependency Graph & Change Impact**: Builds deterministic `CONTAINS`, `IMPORTS`, `EXTENDS`, `IMPLEMENTS`, `REFERENCES_TYPE`, and `CALLS` edges; supports forward/reverse BFS & DFS traversal, canonical cycle detection, and snapshot/Git revision diffing.
+3. **Intelligent Test Selection**: Detects JUnit 4 & JUnit 5 tests, maps tests to production symbols, ranks candidates with configurable weights (`DIRECT`, `TRANSITIVE`, `FULL_SUITE`), executes via safe Maven wrapper commands, and computes measured reduction, recall, and precision.
+4. **AI-Assisted Failure Diagnosis**: Parses stack traces (marking external frames unresolved), redacts secrets/tokens, retrieves bounded evidence fragments (`EV-1`, `EV-2`, ...), and validates structured JSON from `mock` or optional local `ollama`—strictly separating **Observed Facts** from **AI Hypotheses**.
+5. **Isolated Patch Verification**: Validates unified diffs (rejecting binary, malformed, absolute-path, or `..` traversal patches), verifies clean Git trees, applies diffs only inside detached `git worktree`s or disposable copies, runs `test-compile` → selected tests → optional full suite, and requires explicit human approval (`POST /api/patches/{id}/approve`) before any manual apply.
+6. **Dashboard & Analytics**: 7-tab React + TypeScript UI covering Overview, Interactive Dependency Graph, Change Impact, Test Selection, Failure Diagnosis, Patch Verification, and real-data Engineering Analytics.
 
-### 3. Run Frontend
+## Local Setup & Developer Commands
 
-```powershell
-cd frontend
-pnpm install
-pnpm test
-pnpm dev
-```
+Copy `.env.example` if customizing settings (no real secrets required).
 
-Open `http://localhost:5173`. Requests to `/api/*` are proxied to `http://localhost:8080`.
+- **One-command local startup** (PostgreSQL 18 on port `5433`, Spring Boot backend on `8080`, Vite frontend on `5173`):
+  ```powershell
+  .\scripts\start-local.ps1
+  ```
+- **One-command full test suite** (Backend JUnit/Spring Boot + Benchmark smoke + Frontend Vitest + Vite build):
+  ```powershell
+  .\scripts\test-all.ps1
+  ```
+- **One-command benchmark suite**:
+  ```powershell
+  .\scripts\run-benchmarks.ps1
+  ```
+- **Optional local Ollama**:
+  ```powershell
+  ollama serve
+  ollama pull qwen2.5-coder:7b
+  $env:PATCHWISE_DIAGNOSIS_PROVIDER = 'ollama'
+  ```
 
-### 4. Optional Local Ollama Setup
+## Sample End-to-End Workflow
 
-```powershell
-ollama serve
-ollama pull qwen2.5-coder:7b
-$env:PATCHWISE_DIAGNOSIS_PROVIDER = 'ollama'
-```
+1. Check health (backend, PostgreSQL, optional Ollama): `GET http://localhost:8080/api/health`
+2. Ingest `../samples/billing-service`: `POST /api/repositories/ingest`
+3. Build dependency graph: `POST /api/repositories/{id}/analyze`
+4. Discover tests: `POST /api/repositories/{id}/tests/discover`
+5. Select & compare tests: `POST /api/repositories/{id}/tests/compare`
+6. Diagnose a failing test: `POST /api/diagnoses`
+7. Generate & verify a patch in isolation: `POST /api/diagnoses/{id}/patches` → `POST /api/patches/{id}/verify`
 
-## Complete End-to-End Local Demo Workflow
+## Measured Benchmark Results (`samples/benchmark-suite/benchmark-config.json` v1.0.0)
 
-1. **Ingest**: In the dashboard top bar, enter `../samples/billing-service` and click **Ingest & Analyze** (`POST /api/repositories/ingest`, `POST /api/repositories/{id}/analyze`, `POST /api/repositories/{id}/tests/discover`).
-2. **Explore Graph & Impact**: Open **Dependency Graph** to filter/inspect nodes and edges, and **Change Impact** to trace downstream files and tests for `src/main/java/com/example/billing/TaxCalculator.java`.
-3. **Select & Compare Tests**: Open **Test Selection** to select `DIRECT` or `TRANSITIVE` tests and compare against `FULL_SUITE`.
-4. **Diagnose Failure**: Open **Failure Diagnosis**, enter a failing test (`com.example.billing.TaxCalculatorTest#computesTenPercentTax`), and compare **Observed Facts** vs **AI Hypotheses** (`mock` or `ollama`).
-5. **Generate & Verify Patch**: Open **Patch Verification**, generate a unified diff, click **Verify in Isolation** (runs compile + selected tests + optional full suite in an isolated Git worktree or disposable copy), and review or manually approve/reject without auto-applying to the original repository.
-6. **Analytics**: Open **Analytics** to view measured test-selection runs, failure frequency by module, diagnosis latency, and patch verification success rate.
+Measured on Windows 11 (Java 21.0.12.1, PostgreSQL 18.7, `mock` AI provider):
 
-## API Examples
+| Fixture | Files | Nodes / Edges | Parse Time | Graph Time | Impact P / R | Test Sel P / R | Test Reduction | Selected vs Full Exec | Diag Latency | Heap Used |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `mini-calculator` | 3 | 12 / 15 | 1883 ms (cold) | 501 ms | 1.00 / 1.00 | — | — | — | — | 45 MB |
+| `inventory-service` | 4 | 18 / 27 | 297 ms | 324 ms | 1.00 / 1.00 | — | — | — | — | 51 MB |
+| `order-platform` | 8 | 26 / 46 | 333 ms | 492 ms | 1.00 / 1.00 | — | — | — | — | 58 MB |
+| `billing-service` | 7 | 22 / 31 | 245 ms | 328 ms | 1.00 / 1.00 | 1.00 / 1.00 | 25.00% | 10838 ms vs 10010 ms | 212 ms | 68 MB |
 
-### Health Check
+*Note: On small 4-test Maven projects, Maven JVM startup dominates wall-clock test execution time (`10838 ms` vs `10010 ms`), so time reduction becomes significant on larger test suites.*
 
-```powershell
-Invoke-RestMethod -Uri 'http://localhost:8080/api/health'
-```
+## Known Limitations
 
-### Ingest a Local Java Repository
+- Intra-repository static AST resolution only; reflection, dynamic proxies, and runtime DI wiring without explicit interface calls are not resolved.
+- External Maven build tools other than `mvnw`/`mvnw.cmd` or explicitly configured `patchwise.tests.runner.command` are not supported.
+- Diagnosis quality with local `ollama` depends on the chosen model's JSON adherence.
+- Verified patches require manual review and application; PATCHWISE never modifies the user's original repository.
 
-```powershell
-$body = @{ path = '../samples/inventory-service' } | ConvertTo-Json
-Invoke-RestMethod -Method Post -Uri 'http://localhost:8080/api/repositories/ingest' -ContentType 'application/json' -Body $body
-```
+## Roadmap
 
-Example response:
-
-```json
-{
-  "id": 1,
-  "rootPath": "C:\\path\\to\\Patchwise\\samples\\inventory-service",
-  "name": "inventory-service",
-  "lastIngestedAt": "2026-12-12T17:18:00Z",
-  "stats": {
-    "totalFiles": 4,
-    "parsedFiles": 4,
-    "failedFiles": 0,
-    "totalTypes": 5,
-    "totalMethods": 8,
-    "totalFields": 7,
-    "totalImports": 9
-  },
-  "files": [
-    {
-      "id": 1,
-      "relativePath": "src/main/java/com/example/inventory/model/Item.java",
-      "packageName": "com.example.inventory.model",
-      "parseStatus": "PARSED",
-      "errorMessage": null,
-      "typeCount": 1,
-      "importCount": 1
-    }
-  ]
-}
-```
-
-### Get Repository Summary
-
-```powershell
-Invoke-RestMethod -Uri 'http://localhost:8080/api/repositories/1'
-```
-
-### Get Extracted Repository Symbols (Types, Methods, Fields, Imports)
-
-```powershell
-Invoke-RestMethod -Uri 'http://localhost:8080/api/repositories/1/symbols'
-```
-
-## Reproducible Test-Selection Benchmark (Phase 3)
-
-With PostgreSQL running (`docker compose -f infra/compose.yml up -d --wait`) and the backend running on port `8080`:
-
-```powershell
-# 1. Ingest, analyze graph, and discover tests for samples/billing-service
-$ingest = Invoke-RestMethod -Method Post -Uri 'http://localhost:8080/api/repositories/ingest' -ContentType 'application/json' -Body (@{ path = '../samples/billing-service' } | ConvertTo-Json)
-$id = $ingest.id
-Invoke-RestMethod -Method Post -Uri "http://localhost:8080/api/repositories/$id/analyze" | Out-Null
-Invoke-RestMethod -Method Post -Uri "http://localhost:8080/api/repositories/$id/tests/discover" | Out-Null
-
-# 2. Compare TRANSITIVE selection vs FULL_SUITE for a TaxCalculator change
-$compareBody = @{
-  changedFiles = @('src/main/java/com/example/billing/TaxCalculator.java')
-  mode = 'TRANSITIVE'
-} | ConvertTo-Json
-Invoke-RestMethod -Method Post -Uri "http://localhost:8080/api/repositories/$id/tests/compare" -ContentType 'application/json' -Body $compareBody | ConvertTo-Json -Depth 6
-```
+- Multi-module Maven/Gradle build graph integration.
+- Bytecode/JaCoCo dynamic coverage fusion for reflection-heavy frameworks.
+- Optional cloud LLM provider implementations behind the existing `DiagnosisAiProvider` and `PatchGenerationProvider` interfaces.

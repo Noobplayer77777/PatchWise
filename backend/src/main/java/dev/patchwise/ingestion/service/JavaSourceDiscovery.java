@@ -1,5 +1,6 @@
 package dev.patchwise.ingestion.service;
 
+import dev.patchwise.common.PathSecurityValidator;
 import java.io.IOException;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
@@ -32,17 +33,23 @@ public class JavaSourceDiscovery {
             "apt_generated",
             "ksp");
 
+    private final PathSecurityValidator pathValidator;
+
+    public JavaSourceDiscovery() {
+        this.pathValidator = new PathSecurityValidator();
+    }
+
     public List<Path> discover(Path rootDirectory) throws IOException {
-        Path normalizedRoot = rootDirectory.toAbsolutePath().normalize();
-        if (!Files.exists(normalizedRoot) || !Files.isDirectory(normalizedRoot)) {
-            throw new IllegalArgumentException("Repository path does not exist or is not a directory: " + normalizedRoot);
-        }
+        Path realRoot = pathValidator.validateDirectory(rootDirectory);
 
         List<Path> discovered = new ArrayList<>();
-        Files.walkFileTree(normalizedRoot, new SimpleFileVisitor<>() {
+        Files.walkFileTree(realRoot, new SimpleFileVisitor<>() {
             @Override
             public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) {
-                if (!dir.equals(normalizedRoot)) {
+                if (!dir.equals(realRoot)) {
+                    if (!pathValidator.isSafeChild(realRoot, dir)) {
+                        return FileVisitResult.SKIP_SUBTREE;
+                    }
                     String dirName = dir.getFileName().toString().toLowerCase();
                     if (IGNORED_DIRECTORIES.contains(dirName) || dirName.startsWith("generated")) {
                         return FileVisitResult.SKIP_SUBTREE;
@@ -53,7 +60,9 @@ public class JavaSourceDiscovery {
 
             @Override
             public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) {
-                if (attrs.isRegularFile() && isSupportedJavaFile(file)) {
+                if (attrs.isRegularFile()
+                        && pathValidator.isSafeChild(realRoot, file)
+                        && isSupportedJavaFile(file)) {
                     discovered.add(file);
                 }
                 return FileVisitResult.CONTINUE;

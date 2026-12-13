@@ -1,5 +1,6 @@
 package dev.patchwise.graph.service;
 
+import dev.patchwise.common.ConcurrentAnalysisGuard;
 import dev.patchwise.graph.model.DependencyGraph;
 import dev.patchwise.graph.model.EdgeRelationship;
 import dev.patchwise.graph.model.GraphEdge;
@@ -35,6 +36,7 @@ public class DependencyGraphService {
     private final GraphEdgeJpaRepository graphEdgeJpaRepository;
     private final DependencyGraphBuilder graphBuilder;
     private final GraphTraversalService traversalService;
+    private final ConcurrentAnalysisGuard analysisGuard;
 
     public DependencyGraphService(
             RepositoryJpaRepository repositoryJpaRepository,
@@ -42,17 +44,23 @@ public class DependencyGraphService {
             GraphNodeJpaRepository graphNodeJpaRepository,
             GraphEdgeJpaRepository graphEdgeJpaRepository,
             DependencyGraphBuilder graphBuilder,
-            GraphTraversalService traversalService) {
+            GraphTraversalService traversalService,
+            ConcurrentAnalysisGuard analysisGuard) {
         this.repositoryJpaRepository = repositoryJpaRepository;
         this.sourceFileJpaRepository = sourceFileJpaRepository;
         this.graphNodeJpaRepository = graphNodeJpaRepository;
         this.graphEdgeJpaRepository = graphEdgeJpaRepository;
         this.graphBuilder = graphBuilder;
         this.traversalService = traversalService;
+        this.analysisGuard = analysisGuard;
     }
 
     @Transactional
     public DependencyGraph analyzeAndPersist(Long repositoryId) {
+        return analysisGuard.runExclusive("analyze:" + repositoryId, () -> doAnalyzeAndPersist(repositoryId));
+    }
+
+    private DependencyGraph doAnalyzeAndPersist(Long repositoryId) {
         RepositoryEntity repository = repositoryJpaRepository.findById(repositoryId)
                 .orElseThrow(() -> new RepositoryNotFoundException(repositoryId));
         List<SourceFileEntity> files = sourceFileJpaRepository.findByRepositoryIdOrderByRelativePathAsc(repositoryId);

@@ -48,6 +48,7 @@ public class JavaSourceAnalyzer {
     public RepoAnalysisResult analyze(Path rootDirectory) throws IOException {
         Path normalizedRoot = rootDirectory.toAbsolutePath().normalize();
         List<Path> javaFiles = discovery.discover(normalizedRoot);
+        Path realRoot = normalizedRoot.toRealPath();
 
         List<ParsedFile> parsedFiles = new ArrayList<>(javaFiles.size());
         int parsedCount = 0;
@@ -58,7 +59,7 @@ public class JavaSourceAnalyzer {
         int totalImports = 0;
 
         for (Path file : javaFiles) {
-            String relativePath = normalizedRoot.relativize(file).toString().replace('\\', '/');
+            String relativePath = realRoot.relativize(file).toString().replace('\\', '/');
             ParsedFile parsed = parseFile(file, relativePath);
             parsedFiles.add(parsed);
 
@@ -73,12 +74,12 @@ public class JavaSourceAnalyzer {
             }
         }
 
-        String repoName = normalizedRoot.getFileName() != null
-                ? normalizedRoot.getFileName().toString()
-                : normalizedRoot.toString();
+        String repoName = realRoot.getFileName() != null
+                ? realRoot.getFileName().toString()
+                : realRoot.toString();
 
         return new RepoAnalysisResult(
-                normalizedRoot.toString(),
+                realRoot.toString(),
                 repoName,
                 parsedFiles.size(),
                 parsedCount,

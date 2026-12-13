@@ -137,6 +137,24 @@ export interface RiskIndicators {
   riskLevel: 'LOW' | 'MEDIUM' | 'HIGH';
 }
 
+export interface RiskComponent {
+  feature: string;
+  rawValue: number;
+  normalizedValue: number;
+  effectiveWeight: number;
+  contributionPoints: number;
+  explanation: string;
+}
+
+export interface ChangeRiskScore {
+  totalScore: number;
+  riskBand: 'LOW' | 'MEDIUM' | 'HIGH';
+  coldStart: boolean;
+  ablatedFeature: string | null;
+  components: RiskComponent[];
+  disclaimer: string;
+}
+
 export interface ImpactReport {
   repositoryId: number;
   algorithm: 'BFS' | 'DFS';
@@ -146,6 +164,7 @@ export interface ImpactReport {
   affectedFiles: string[];
   affectedSymbols: AffectedSymbol[];
   riskIndicators: RiskIndicators;
+  riskScore?: ChangeRiskScore;
 }
 
 export type SelectionMode = 'DIRECT' | 'TRANSITIVE' | 'FULL_SUITE';

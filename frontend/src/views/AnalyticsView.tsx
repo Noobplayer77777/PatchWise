@@ -71,7 +71,26 @@ export function AnalyticsView({ repositoryId }: AnalyticsViewProps) {
           {analytics.testSelectionEfficiency.length === 0 ? (
             <EmptyState title="No test runs recorded" description="Run tests to record selection metrics." />
           ) : (
-            <table className="data-table">
+            <>
+              <div className="stack" style={{ marginBottom: '0.75rem' }}>
+                {analytics.testSelectionEfficiency.map((r) => (
+                  <div key={`bar-${r.id}`} className="risk-bar-row">
+                    <div className="risk-bar-label">
+                      <span>Run #{r.id} ({r.mode})</span>
+                      <span>{r.totalTests} tests / {r.durationMs} ms</span>
+                    </div>
+                    <div className="risk-bar-track">
+                      <div
+                        className="risk-bar-fill"
+                        style={{
+                          width: `${Math.min(100, Math.max(8, (r.passedTests / Math.max(1, r.totalTests)) * 100))}%`,
+                        }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <table className="data-table">
               <thead>
                 <tr>
                   <th>Run</th>
@@ -90,7 +109,8 @@ export function AnalyticsView({ repositoryId }: AnalyticsViewProps) {
                   </tr>
                 ))}
               </tbody>
-            </table>
+              </table>
+            </>
           )}
         </section>
 

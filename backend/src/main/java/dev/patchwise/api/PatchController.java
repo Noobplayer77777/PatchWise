@@ -1,5 +1,6 @@
 package dev.patchwise.api;
 
+import dev.patchwise.common.PayloadLimitExceededException;
 import dev.patchwise.diagnosis.provider.ProviderUnavailableException;
 import dev.patchwise.diagnosis.service.DiagnosisNotFoundException;
 import dev.patchwise.patch.service.AmbiguousBaseException;
@@ -41,6 +42,9 @@ public class PatchController {
     public PatchProposalView generatePatch(
             @PathVariable Long id,
             @RequestBody(required = false) GeneratePatchRequest request) {
+        if (request != null && request.customPatchText() != null && request.customPatchText().length() > 100_000) {
+            throw new PayloadLimitExceededException("customPatchText exceeds maximum allowed length of 100000 characters");
+        }
         GeneratePatchCommand command = new GeneratePatchCommand(
                 request != null ? request.provider() : null,
                 request != null ? request.customPatchText() : null);

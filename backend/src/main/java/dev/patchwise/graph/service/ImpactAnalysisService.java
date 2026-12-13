@@ -10,6 +10,8 @@ import dev.patchwise.graph.service.ChangeDetectionService.ChangeSet;
 import dev.patchwise.ingestion.persistence.RepositoryEntity;
 import dev.patchwise.ingestion.persistence.RepositoryJpaRepository;
 import dev.patchwise.ingestion.service.RepositoryNotFoundException;
+import dev.patchwise.risk.service.ChangeRiskScoringService;
+import dev.patchwise.risk.service.ChangeRiskScoringService.ChangeRiskScore;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -32,16 +34,19 @@ public class ImpactAnalysisService {
     private final DependencyGraphService graphService;
     private final GraphTraversalService traversalService;
     private final ChangeDetectionService changeDetectionService;
+    private final ChangeRiskScoringService riskScoringService;
 
     public ImpactAnalysisService(
             RepositoryJpaRepository repositoryJpaRepository,
             DependencyGraphService graphService,
             GraphTraversalService traversalService,
-            ChangeDetectionService changeDetectionService) {
+            ChangeDetectionService changeDetectionService,
+            ChangeRiskScoringService riskScoringService) {
         this.repositoryJpaRepository = repositoryJpaRepository;
         this.graphService = graphService;
         this.traversalService = traversalService;
         this.changeDetectionService = changeDetectionService;
+        this.riskScoringService = riskScoringService;
     }
 
     @Transactional(readOnly = true)
@@ -84,6 +89,18 @@ public class ImpactAnalysisService {
         }
 
         RiskIndicators risk = computeRisk(affectedSymbols, affectedFiles, graph.cycles());
+        int changedFilesCount = changeSet != null
+                ? changeSet.addedFiles().size() + changeSet.removedFiles().size() + changeSet.modifiedFiles().size()
+                : Math.max(1, seedKeys.size());
+        int changedMethodsCount = changeSet != null ? changeSet.changedMethods().size() : 0;
+        ChangeRiskScore riskScore = riskScoringService.score(
+                repositoryId,
+                changedFilesCount,
+                changedMethodsCount,
+                affectedSymbols,
+                affectedFiles,
+                new ArrayList<>(seedKeys),
+                null);
 
         return new ImpactReport(
                 repositoryId,
@@ -93,7 +110,8 @@ public class ImpactAnalysisService {
                 changeSet,
                 new ArrayList<>(affectedFiles),
                 affectedSymbols,
-                risk);
+                risk,
+                riskScore);
     }
 
     private ChangeSet resolveChangeSet(RepositoryEntity repository, ImpactQuery query) throws IOException {
@@ -209,7 +227,8 @@ public class ImpactAnalysisService {
             ChangeSet changeSet,
             List<String> affectedFiles,
             List<AffectedSymbol> affectedSymbols,
-            RiskIndicators riskIndicators) {
+            RiskIndicators riskIndicators,
+            ChangeRiskScore riskScore) {
     }
 
     public record RiskIndicators(

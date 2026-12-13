@@ -35,3 +35,15 @@ patchwise:
       base-url: ${PATCHWISE_OLLAMA_URL:http://localhost:11434}
       model: ${PATCHWISE_OLLAMA_MODEL:qwen2.5-coder:7b}
       timeout-seconds: 30
+  retention:
+    max-age-days: ${PATCHWISE_RETENTION_MAX_AGE_DAYS:30}
+    max-temp-age-minutes: ${PATCHWISE_RETENTION_MAX_TEMP_MINUTES:30}
+  risk:
+    weights:
+      changed-count: ${PATCHWISE_RISK_W_CHANGED:0.15}
+      fan-out: ${PATCHWISE_RISK_W_FANOUT:0.20}
+      graph-depth: ${PATCHWISE_RISK_W_DEPTH:0.15}
+      coverage-uncertainty: ${PATCHWISE_RISK_W_COVERAGE:0.15}
+      historical-failure: ${PATCHWISE_RISK_W_FAILURE:0.15}
+      recent-change: ${PATCHWISE_RISK_W_RECENT:0.10}
+      prior-patch-failure: ${PATCHWISE_RISK_W_PATCH:0.10}

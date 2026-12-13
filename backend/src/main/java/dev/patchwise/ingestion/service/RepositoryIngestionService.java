@@ -1,5 +1,7 @@
 package dev.patchwise.ingestion.service;
 
+import dev.patchwise.common.ConcurrentAnalysisGuard;
+import dev.patchwise.common.PathSecurityValidator;
 import dev.patchwise.ingestion.model.ParseStatus;
 import dev.patchwise.ingestion.model.ParsedField;
 import dev.patchwise.ingestion.model.ParsedFile;
@@ -33,19 +35,36 @@ public class RepositoryIngestionService {
     private final JavaSourceAnalyzer analyzer;
     private final RepositoryJpaRepository repositoryJpaRepository;
     private final SourceFileJpaRepository sourceFileJpaRepository;
+    private final PathSecurityValidator pathValidator;
+    private final ConcurrentAnalysisGuard analysisGuard;
 
     public RepositoryIngestionService(
             JavaSourceAnalyzer analyzer,
             RepositoryJpaRepository repositoryJpaRepository,
-            SourceFileJpaRepository sourceFileJpaRepository) {
+            SourceFileJpaRepository sourceFileJpaRepository,
+            PathSecurityValidator pathValidator,
+            ConcurrentAnalysisGuard analysisGuard) {
         this.analyzer = analyzer;
         this.repositoryJpaRepository = repositoryJpaRepository;
         this.sourceFileJpaRepository = sourceFileJpaRepository;
+        this.pathValidator = pathValidator;
+        this.analysisGuard = analysisGuard;
     }
 
     @Transactional
     public RepositoryView ingest(Path repositoryPath) throws IOException {
-        RepoAnalysisResult analysis = analyzer.analyze(repositoryPath);
+        Path realRoot = pathValidator.validateDirectory(repositoryPath);
+        return analysisGuard.runExclusive("ingest:" + realRoot, () -> {
+            try {
+                return doIngest(realRoot);
+            } catch (IOException ex) {
+                throw new java.io.UncheckedIOException(ex);
+            }
+        });
+    }
+
+    private RepositoryView doIngest(Path realRoot) throws IOException {
+        RepoAnalysisResult analysis = analyzer.analyze(realRoot);
 
         RepositoryEntity entity = repositoryJpaRepository.findByRootPath(analysis.rootPath())
                 .orElseGet(RepositoryEntity::new);

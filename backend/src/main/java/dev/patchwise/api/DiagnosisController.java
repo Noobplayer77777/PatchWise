@@ -1,5 +1,6 @@
 package dev.patchwise.api;
 
+import dev.patchwise.common.PayloadLimitExceededException;
 import dev.patchwise.diagnosis.provider.ProviderUnavailableException;
 import dev.patchwise.diagnosis.service.DiagnosisContextRetriever.ContextBudget;
 import dev.patchwise.diagnosis.service.DiagnosisNotFoundException;
@@ -38,6 +39,9 @@ public class DiagnosisController {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "repositoryId and failedTestName are required");
         }
+        enforceMaxLength("stackTrace", request.stackTrace(), 100_000);
+        enforceMaxLength("stdout", request.stdout(), 100_000);
+        enforceMaxLength("stderr", request.stderr(), 100_000);
 
         CreateDiagnosisCommand command = new CreateDiagnosisCommand(
                 request.repositoryId(),
@@ -111,5 +115,12 @@ public class DiagnosisController {
     }
 
     public record RerunDiagnosisRequest(String provider) {
+    }
+
+    private void enforceMaxLength(String field, String value, int maxChars) {
+        if (value != null && value.length() > maxChars) {
+            throw new PayloadLimitExceededException(
+                    "Field '" + field + "' exceeds maximum allowed length of " + maxChars + " characters");
+        }
     }
 }

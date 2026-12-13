@@ -1,0 +1,74 @@
+{
+  "benchmarkVersion": "1.0.0",
+  "cases": [
+    {
+      "id": "mini-calculator",
+      "repoPath": "../samples/mini-calculator",
+      "hasMavenTests": false,
+      "expectedFiles": 3,
+      "expectedTypes": 3,
+      "changedFiles": ["src/main/java/com/example/calc/CalculationResult.java"],
+      "expectedAffectedFiles": [
+        "src/main/java/com/example/calc/CalculationResult.java",
+        "src/main/java/com/example/calc/Calculator.java"
+      ],
+      "expectedSelectedTests": []
+    },
+    {
+      "id": "inventory-service",
+      "repoPath": "../samples/inventory-service",
+      "hasMavenTests": false,
+      "expectedFiles": 4,
+      "expectedTypes": 5,
+      "changedFiles": ["src/main/java/com/example/inventory/model/Item.java"],
+      "expectedAffectedFiles": [
+        "src/main/java/com/example/inventory/model/Item.java",
+        "src/main/java/com/example/inventory/service/PricingPolicy.java",
+        "src/main/java/com/example/inventory/service/InventoryService.java"
+      ],
+      "expectedSelectedTests": []
+    },
+    {
+      "id": "order-platform",
+      "repoPath": "../samples/order-platform",
+      "hasMavenTests": false,
+      "expectedFiles": 8,
+      "expectedTypes": 9,
+      "changedFiles": ["src/main/java/com/example/orders/domain/Money.java"],
+      "expectedAffectedFiles": [
+        "src/main/java/com/example/orders/domain/Money.java",
+        "src/main/java/com/example/orders/domain/DiscountPolicy.java",
+        "src/main/java/com/example/orders/domain/PercentageDiscount.java",
+        "src/main/java/com/example/orders/service/OrderService.java",
+        "src/test/java/com/example/orders/OrderServiceTest.java"
+      ],
+      "expectedSelectedTests": []
+    },
+    {
+      "id": "billing-service",
+      "repoPath": "../samples/billing-service",
+      "hasMavenTests": true,
+      "expectedFiles": 7,
+      "expectedTypes": 7,
+      "changedFiles": ["src/main/java/com/example/billing/TaxCalculator.java"],
+      "expectedAffectedFiles": [
+        "src/main/java/com/example/billing/TaxCalculator.java",
+        "src/main/java/com/example/billing/InvoiceService.java",
+        "src/test/java/com/example/billing/TaxCalculatorTest.java",
+        "src/test/java/com/example/billing/LegacyBillingJUnit4Test.java",
+        "src/test/java/com/example/billing/InvoiceServiceTest.java"
+      ],
+      "expectedSelectedTests": [
+        "com.example.billing.TaxCalculatorTest#computesTenPercentTax",
+        "com.example.billing.LegacyBillingJUnit4Test#legacyTaxCheck",
+        "com.example.billing.InvoiceServiceTest#calculatesTotalWithTax"
+      ],
+      "injectedFailure": {
+        "failedTestName": "com.example.billing.TaxCalculatorTest#computesTenPercentTax",
+        "exceptionType": "org.opentest4j.AssertionFailedError",
+        "errorMessage": "expected: <100> but was: <0>",
+        "stackTrace": "org.opentest4j.AssertionFailedError: expected: <100> but was: <0>\n\tat com.example.billing.TaxCalculator.computeTax(TaxCalculator.java:6)"
+      }
+    }
+  ]
+}
