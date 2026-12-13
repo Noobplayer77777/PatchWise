@@ -25,6 +25,5 @@ frontend/.vite/
 .DS_Store
 Thumbs.db
 
-# Markdown docs (only README.md is tracked)
 *.md
 !README.md
