@@ -4,6 +4,17 @@ server:
 spring:
   application:
     name: patchwise-backend
+  datasource:
+    url: ${PATCHWISE_DB_URL:jdbc:postgresql://localhost:5433/patchwise}
+    username: ${PATCHWISE_DB_USER:patchwise}
+    password: ${PATCHWISE_DB_PASSWORD:patchwise}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
 
 patchwise:
   version: 0.1.0-SNAPSHOT
