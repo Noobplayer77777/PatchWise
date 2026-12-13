@@ -32,6 +32,18 @@ public class MavenTestRunner implements TestRunner {
     }
 
     @Override
+    public RunnerExecutionResult compile(Path projectRoot) {
+        Path normalizedRoot = projectRoot.toAbsolutePath().normalize();
+        if (!Files.isRegularFile(normalizedRoot.resolve("pom.xml"))) {
+            throw new IllegalArgumentException("No pom.xml found in repository: " + normalizedRoot);
+        }
+
+        String executable = resolveMavenExecutable(normalizedRoot);
+        List<String> command = List.of(executable, "test-compile");
+        return executeMavenCommand(normalizedRoot, command, false);
+    }
+
+    @Override
     public RunnerExecutionResult runTests(Path projectRoot, List<String> testSelectors) {
         Path normalizedRoot = projectRoot.toAbsolutePath().normalize();
         if (!Files.isRegularFile(normalizedRoot.resolve("pom.xml"))) {
@@ -52,6 +64,14 @@ public class MavenTestRunner implements TestRunner {
             }
             command.add("-Dtest=" + String.join(",", testSelectors));
         }
+
+        return executeMavenCommand(normalizedRoot, command, true);
+    }
+
+    private RunnerExecutionResult executeMavenCommand(
+            Path normalizedRoot,
+            List<String> command,
+            boolean parseReports) {
 
         long startNanos = System.nanoTime();
         ProcessBuilder pb = new ProcessBuilder(command);
@@ -75,7 +95,9 @@ public class MavenTestRunner implements TestRunner {
             long durationMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startNanos);
             String stdout = new String(stdoutBytes, StandardCharsets.UTF_8);
             String stderr = new String(stderrBytes, StandardCharsets.UTF_8);
-            List<ExecutedTestCase> parsedCases = parseSurefireReports(normalizedRoot.resolve("target/surefire-reports"));
+            List<ExecutedTestCase> parsedCases = parseReports
+                    ? parseSurefireReports(normalizedRoot.resolve("target/surefire-reports"))
+                    : List.of();
 
             return new RunnerExecutionResult(process.exitValue(), durationMs, stdout, stderr, parsedCases);
         } catch (IOException ex) {

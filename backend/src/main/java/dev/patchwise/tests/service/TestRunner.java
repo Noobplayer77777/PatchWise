@@ -5,6 +5,8 @@ import java.util.List;
 
 public interface TestRunner {
 
+    RunnerExecutionResult compile(Path projectRoot);
+
     RunnerExecutionResult runTests(Path projectRoot, List<String> testSelectors);
 
     record RunnerExecutionResult(
