@@ -95,3 +95,22 @@ Invoke-RestMethod -Uri 'http://localhost:8080/api/repositories/1'
 ```powershell
 Invoke-RestMethod -Uri 'http://localhost:8080/api/repositories/1/symbols'
 ```
+
+## Reproducible Test-Selection Benchmark (Phase 3)
+
+With PostgreSQL running (`docker compose -f infra/compose.yml up -d --wait`) and the backend running on port `8080`:
+
+```powershell
+# 1. Ingest, analyze graph, and discover tests for samples/billing-service
+$ingest = Invoke-RestMethod -Method Post -Uri 'http://localhost:8080/api/repositories/ingest' -ContentType 'application/json' -Body (@{ path = '../samples/billing-service' } | ConvertTo-Json)
+$id = $ingest.id
+Invoke-RestMethod -Method Post -Uri "http://localhost:8080/api/repositories/$id/analyze" | Out-Null
+Invoke-RestMethod -Method Post -Uri "http://localhost:8080/api/repositories/$id/tests/discover" | Out-Null
+
+# 2. Compare TRANSITIVE selection vs FULL_SUITE for a TaxCalculator change
+$compareBody = @{
+  changedFiles = @('src/main/java/com/example/billing/TaxCalculator.java')
+  mode = 'TRANSITIVE'
+} | ConvertTo-Json
+Invoke-RestMethod -Method Post -Uri "http://localhost:8080/api/repositories/$id/tests/compare" -ContentType 'application/json' -Body $compareBody | ConvertTo-Json -Depth 6
+```

@@ -20,3 +20,12 @@ patchwise:
   version: 0.1.0-SNAPSHOT
   samples:
     default-path: ../samples/mini-calculator
+  tests:
+    ranking:
+      direct-dependency-weight: 50.0
+      graph-distance-weight: 30.0
+      changed-symbol-count-weight: 15.0
+      historical-failure-weight: 10.0
+    runner:
+      command: ${PATCHWISE_MAVEN_CMD:mvnw.cmd}
+      timeout-seconds: 120
