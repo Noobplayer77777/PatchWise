@@ -58,6 +58,12 @@ public class PatchProposalEntity {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
+    @Column(name = "manual_approved", nullable = false)
+    private boolean manualApproved;
+
+    @Column(name = "approved_at")
+    private Instant approvedAt;
+
     public Long getId() {
         return id;
     }
@@ -148,5 +154,21 @@ public class PatchProposalEntity {
 
     public void setCreatedAt(Instant createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public boolean isManualApproved() {
+        return manualApproved;
+    }
+
+    public void setManualApproved(boolean manualApproved) {
+        this.manualApproved = manualApproved;
+    }
+
+    public Instant getApprovedAt() {
+        return approvedAt;
+    }
+
+    public void setApprovedAt(Instant approvedAt) {
+        this.approvedAt = approvedAt;
     }
 }

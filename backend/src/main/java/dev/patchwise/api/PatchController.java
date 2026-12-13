@@ -102,6 +102,17 @@ public class PatchController {
         }
     }
 
+    @PostMapping("/patches/{id}/approve")
+    public PatchProposalView approvePatch(@PathVariable Long id) {
+        try {
+            return proposalService.approvePatchManually(id);
+        } catch (PatchNotFoundException ex) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, ex.getMessage(), ex);
+        } catch (IllegalStateException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage(), ex);
+        }
+    }
+
     public record GeneratePatchRequest(
             String provider,
             String customPatchText) {

@@ -33,10 +33,28 @@ $env:JAVA_HOME = 'C:\Program Files\Eclipse Adoptium\jdk-21.0.12.101-hotspot'
 ```powershell
 cd frontend
 pnpm install
+pnpm test
 pnpm dev
 ```
 
 Open `http://localhost:5173`. Requests to `/api/*` are proxied to `http://localhost:8080`.
+
+### 4. Optional Local Ollama Setup
+
+```powershell
+ollama serve
+ollama pull qwen2.5-coder:7b
+$env:PATCHWISE_DIAGNOSIS_PROVIDER = 'ollama'
+```
+
+## Complete End-to-End Local Demo Workflow
+
+1. **Ingest**: In the dashboard top bar, enter `../samples/billing-service` and click **Ingest & Analyze** (`POST /api/repositories/ingest`, `POST /api/repositories/{id}/analyze`, `POST /api/repositories/{id}/tests/discover`).
+2. **Explore Graph & Impact**: Open **Dependency Graph** to filter/inspect nodes and edges, and **Change Impact** to trace downstream files and tests for `src/main/java/com/example/billing/TaxCalculator.java`.
+3. **Select & Compare Tests**: Open **Test Selection** to select `DIRECT` or `TRANSITIVE` tests and compare against `FULL_SUITE`.
+4. **Diagnose Failure**: Open **Failure Diagnosis**, enter a failing test (`com.example.billing.TaxCalculatorTest#computesTenPercentTax`), and compare **Observed Facts** vs **AI Hypotheses** (`mock` or `ollama`).
+5. **Generate & Verify Patch**: Open **Patch Verification**, generate a unified diff, click **Verify in Isolation** (runs compile + selected tests + optional full suite in an isolated Git worktree or disposable copy), and review or manually approve/reject without auto-applying to the original repository.
+6. **Analytics**: Open **Analytics** to view measured test-selection runs, failure frequency by module, diagnosis latency, and patch verification success rate.
 
 ## API Examples
 

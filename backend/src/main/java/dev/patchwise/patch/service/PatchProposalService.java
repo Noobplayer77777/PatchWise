@@ -133,6 +133,23 @@ public class PatchProposalService {
         PatchProposalEntity entity = patchProposalJpaRepository.findById(patchId)
                 .orElseThrow(() -> new PatchNotFoundException(patchId));
         entity.setVerificationStatus(PatchVerdict.REJECTED);
+        entity.setManualApproved(false);
+        entity.setApprovedAt(null);
+        PatchProposalEntity saved = patchProposalJpaRepository.save(entity);
+        List<PatchVerificationEntity> verifications = patchVerificationJpaRepository
+                .findByPatchIdOrderByVerifiedAtDesc(patchId);
+        return toView(saved, verifications);
+    }
+
+    @Transactional
+    public PatchProposalView approvePatchManually(Long patchId) {
+        PatchProposalEntity entity = patchProposalJpaRepository.findById(patchId)
+                .orElseThrow(() -> new PatchNotFoundException(patchId));
+        if (entity.getVerificationStatus() == PatchVerdict.REJECTED) {
+            throw new IllegalStateException("Cannot approve a rejected patch proposal (id=" + patchId + ")");
+        }
+        entity.setManualApproved(true);
+        entity.setApprovedAt(Instant.now());
         PatchProposalEntity saved = patchProposalJpaRepository.save(entity);
         List<PatchVerificationEntity> verifications = patchVerificationJpaRepository
                 .findByPatchIdOrderByVerifiedAtDesc(patchId);
@@ -177,6 +194,8 @@ public class PatchProposalService {
                 entity.getModelName(),
                 entity.getVerificationStatus(),
                 entity.getBaseIdentity(),
+                entity.isManualApproved(),
+                entity.getApprovedAt(),
                 entity.getCreatedAt(),
                 verificationSummaries);
     }
@@ -195,6 +214,8 @@ public class PatchProposalService {
             String modelName,
             PatchVerdict verificationStatus,
             String baseIdentity,
+            boolean manualApproved,
+            Instant approvedAt,
             Instant createdAt,
             List<VerificationSummary> verifications) {
     }
