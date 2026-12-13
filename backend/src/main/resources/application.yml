@@ -29,3 +29,9 @@ patchwise:
     runner:
       command: ${PATCHWISE_MAVEN_CMD:mvnw.cmd}
       timeout-seconds: 120
+  diagnosis:
+    provider: ${PATCHWISE_DIAGNOSIS_PROVIDER:mock}
+    ollama:
+      base-url: ${PATCHWISE_OLLAMA_URL:http://localhost:11434}
+      model: ${PATCHWISE_OLLAMA_MODEL:qwen2.5-coder:7b}
+      timeout-seconds: 30
